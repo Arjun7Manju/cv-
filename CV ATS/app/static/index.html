@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free ATS-Friendly Resume Checker</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">ATS</div>
+        <div>
+          <h1>ATS-Friendly Resume Checker</h1>
+          <p class="brand-sub">Deep structural PDF/DOCX inspection + content, chronology &amp; keyword audit</p>
+        </div>
+      </div>
+      <div class="privacy-pill">100% Free · Local In-Memory Analysis · Zero Data Stored</div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Upload & Job Description Card -->
+    <section class="upload-card" id="upload-section">
+      <form id="analyze-form" class="upload-grid">
+        <div class="dropzone-col">
+          <label class="field-label" for="resume-file">1. Upload Your Resume (.pdf, .docx, or .txt)</label>
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload resume file">
+            <input type="file" id="resume-file" name="file" accept=".pdf,.docx,.txt" hidden />
+            <div class="dropzone-icon" aria-hidden="true">📄</div>
+            <div id="dropzone-text" class="dropzone-title">
+              Drag &amp; drop your resume here, or <span class="link-accent">browse file</span>
+            </div>
+            <div id="dropzone-meta" class="dropzone-hint">
+              Inspects real fonts, sizes, columns, tables, text boxes, images, colors, chronology &amp; bullets
+            </div>
+          </div>
+        </div>
+
+        <div class="jd-col">
+          <div class="jd-header">
+            <label class="field-label" for="job-description">2. Target Job Description <span class="optional-tag">(Optional, Recommended)</span></label>
+            <button type="button" id="fill-sample-jd" class="btn-ghost-sm">Paste sample JD</button>
+          </div>
+          <textarea
+            id="job-description"
+            name="job_description"
+            rows="6"
+            placeholder="Paste the job posting here (including Job Title & Requirements) to score exact ATS keyword alignment, missing tools, and title match..."
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <div id="error-banner" class="error-banner hidden" role="alert"></div>
+          <button type="submit" id="analyze-btn" class="btn-primary">
+            <span id="btn-label">Run Deep ATS Check</span>
+            <span id="btn-spinner" class="spinner hidden"></span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Results Dashboard -->
+    <section id="results-section" class="results-section hidden">
+      <!-- Score & Category Breakdown -->
+      <div class="hero-card">
+        <div class="score-ring-wrap">
+          <svg class="score-ring" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="52" />
+            <circle id="ring-progress" class="ring-fg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7" />
+          </svg>
+          <div class="score-center">
+            <span id="overall-score" class="score-number">0</span>
+            <span class="score-denom">/100</span>
+          </div>
+        </div>
+
+        <div class="hero-details">
+          <div class="verdict-row">
+            <span id="verdict-badge" class="verdict-badge">—</span>
+            <span id="telemetry-file-pill" class="meta-pill"></span>
+          </div>
+          <p id="verdict-summary" class="verdict-summary"></p>
+
+          <div class="category-bars">
+            <div class="cat-bar-item">
+              <div class="cat-bar-head">
+                <span>Structure &amp; Format (35%)</span>
+                <strong id="score-structure">0%</strong>
+              </div>
+              <div class="bar-track"><div id="bar-structure" class="bar-fill"></div></div>
+            </div>
+            <div class="cat-bar-item">
+              <div class="cat-bar-head">
+                <span>Content &amp; Keywords (45%)</span>
+                <strong id="score-content">0%</strong>
+              </div>
+              <div class="bar-track"><div id="bar-content" class="bar-fill"></div></div>
+            </div>
+            <div class="cat-bar-item">
+              <div class="cat-bar-head">
+                <span>Final Checks (20%)</span>
+                <strong id="score-final">0%</strong>
+              </div>
+              <div class="bar-track"><div id="bar-final" class="bar-fill"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telemetry Quick Strip -->
+      <div class="telemetry-strip" id="telemetry-strip"></div>
+
+      <!-- Priority Improvements / Highlights -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>What Needs Improvement</h2>
+            <p class="panel-sub">Prioritized ATS blockers, parser hazards, and content upgrades</p>
+          </div>
+          <div class="filter-pills" id="severity-filters">
+            <button type="button" class="filter-pill active" data-sev="all">All</button>
+            <button type="button" class="filter-pill" data-sev="critical">Critical</button>
+            <button type="button" class="filter-pill" data-sev="warning">Warnings</button>
+            <button type="button" class="filter-pill" data-sev="improvement">Improvements</button>
+          </div>
+        </div>
+        <div id="issues-list" class="issues-list"></div>
+      </div>
+
+      <!-- 3-Pillar ATS Checklist -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>ATS-Friendly Resume Checklist Audit</h2>
+            <p class="panel-sub">Verified line-by-line against structural, keyword, and final quality standards</p>
+          </div>
+        </div>
+        <div id="checklist-pillars" class="checklist-pillars"></div>
+      </div>
+
+      <!-- Deep Dive Tabs -->
+      <div class="panel-card">
+        <div class="tabs-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="tab-ats-view">What the ATS Sees (Highlighted)</button>
+          <button type="button" class="tab-btn" data-tab="tab-bullets">Bullet Impact Coach</button>
+          <button type="button" class="tab-btn" data-tab="tab-keywords">Keywords &amp; Tools</button>
+          <button type="button" class="tab-btn" data-tab="tab-chronology">Chronology &amp; Writing</button>
+        </div>
+
+        <div id="tab-ats-view" class="tab-pane active">
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot dot-critical"></i> Critical / Typo / Order Error</span>
+            <span class="legend-item"><i class="dot dot-warning"></i> Weak Verb / Style Issue</span>
+            <span class="legend-item"><i class="dot dot-improvement"></i> Missing Metrics</span>
+            <span class="legend-item"><i class="dot dot-good"></i> Strong Quantified Bullet</span>
+          </div>
+          <div id="ats-lines-view" class="ats-lines-view"></div>
+        </div>
+
+        <div id="tab-bullets" class="tab-pane">
+          <div id="bullets-container" class="bullets-container"></div>
+        </div>
+
+        <div id="tab-keywords" class="tab-pane">
+          <div id="keywords-container" class="keywords-container"></div>
+        </div>
+
+        <div id="tab-chronology" class="tab-pane">
+          <div id="chronology-container" class="chronology-container"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
